@@ -2,9 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="robots" content="noindex, nofollow">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>GTM MG Reader</title>
+<title>Manga Reader</title>
 <style>
 :root{
   --paper:#101216; --panel:#20232b; --ink:#e9e6df; --mute:#9a9ca3; --line:#343845; --accent:#7fb7c9;
@@ -58,12 +57,12 @@ button.main{background:var(--accent);color:#10161a;border-color:var(--accent);fo
 </header>
 
 <main id="stage" tabindex="0"><div id="pages"></div></main>
-<div id="loading">Loading…</div>
+<div id="loading">Chờ một chút để truyện load lên nhé :></div>
 
 <section id="welcome" class="on">
   <div class="box">
     <h1>Manga Reader</h1>
-    <p>Reads PDF volumes straight from Google Drive. This page talks only to Google. No AI service receives or processes the files, and the files are not saved on this device. Only the last page read is remembered. No sign-in is needed.</p>
+    <p>Reads PDF volumes straight from Google Drive.</p>
 
     <p id="msg"></p>
     <div class="row"><button id="close" hidden>Back to reading</button></div>
@@ -123,7 +122,7 @@ async function listPdfs(folderId) {
 }
 
 async function afterAuth() {
-  if (!FOLDER_ID || !API_KEY) { view('none'); say('Not configured. Set API_KEY and FOLDER_ID in the page code.'); return; }
+  if (!FOLDER_ID || !API_KEY) { view('none'); say('Oops, file lỗi rồi... Kiểm tra lại API key và folder trên drive nhé'); return; }
   say('Reading folder…');
   try {
     const files = await listPdfs(FOLDER_ID);
@@ -293,7 +292,7 @@ window.addEventListener('resize', () => {
 });
 
 /* ---------- start ---------- */
-say('Loading…');
+say('Chờ một chút để truyện load lên nhé :>');
 afterAuth();
 </script>
 </body>

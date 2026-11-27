@@ -1,4 +1,4 @@
-# Disclaimer
+# readme
 
 Trang đọc manga từ Google Drive, chạy trên GitHub Pages. Soạn ngày 27/11/2026.
 

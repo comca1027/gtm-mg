@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Manga Reader</title>
+<style>
+:root{
+  --paper:#16181d; --panel:#20232b; --ink:#e9e6df; --mute:#9a9ca3; --line:#343845; --accent:#7fb7c9;
+  font-family:"Hiragino Sans","Yu Gothic UI","Noto Sans",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;background:var(--paper);color:var(--ink);overflow:hidden}
+button,select,input{font:inherit;color:inherit}
+button,select,input[type=text],input[type=url]{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:.45rem .8rem;min-height:38px}
+button,select{cursor:pointer}
+button:hover,select:hover{border-color:var(--accent)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button:disabled{opacity:.35;cursor:default}
+button.main{background:var(--accent);color:#10161a;border-color:var(--accent);font-weight:600}
+
+#stage{position:fixed;inset:0;overflow:auto;display:flex;justify-content:center;align-items:flex-start;-webkit-overflow-scrolling:touch}
+#stage.page{align-items:center;overflow:hidden}
+#cv{display:block;background:#fff;flex:none}
+.zone{position:fixed;top:0;bottom:0;width:32%;z-index:2;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#zl{left:0}#zr{right:0}#zc{position:fixed;left:32%;width:36%;top:0;bottom:0;z-index:1}
+
+#bar{position:fixed;left:0;right:0;top:0;z-index:5;display:flex;gap:.5rem;align-items:center;flex-wrap:wrap;
+  padding:calc(.6rem + env(safe-area-inset-top,0px)) .8rem .6rem;background:rgba(22,24,29,.94);border-bottom:1px solid var(--line);transition:transform .2s}
+#bar.hide{transform:translateY(-110%)}
+#volSel{min-width:9rem;max-width:46vw}
+#pg{min-width:5.5rem;text-align:center;font-variant-numeric:tabular-nums;color:var(--mute)}
+#slider{flex:1 1 140px;min-width:100px;accent-color:var(--accent)}
+
+#welcome{position:fixed;inset:0;z-index:6;display:none;align-items:flex-start;justify-content:center;padding:2rem 1.2rem;background:var(--paper);overflow:auto}
+#welcome.on{display:flex}
+#welcome .box{max-width:36rem;width:100%;line-height:1.6}
+#welcome h1{font-size:1.9rem;margin:0 0 .6rem}
+#welcome p{color:var(--mute);margin:.4rem 0}
+.row{display:flex;gap:.6rem;flex-wrap:wrap;margin:1rem 0;align-items:center}
+.row input{flex:1 1 14rem}
+#crumb{color:var(--ink);margin:1rem 0 .4rem}
+#flist{display:flex;flex-direction:column;gap:.35rem;margin:.6rem 0;max-height:46vh;overflow:auto}
+#flist button{text-align:left}
+#msg{color:var(--accent);min-height:1.4em}
+#loading{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:3;color:var(--mute);display:none}
+@media (prefers-reduced-motion:reduce){#bar{transition:none}}
+</style>
+</head>
+<body>
+
+<header id="bar">
+  <button id="prevVol" title="Previous volume ( [ )">‹ Vol</button>
+  <select id="volSel" aria-label="Choose volume"></select>
+  <button id="nextVol" title="Next volume ( ] )">Vol ›</button>
+  <span id="pg">–</span>
+  <input id="slider" type="range" min="1" max="1" value="1" aria-label="Page">
+  <button id="rtl">Right to left</button>
+  <button id="fit">Fit page</button>
+  <button id="lib">Library</button>
+  <button id="fs">Full screen</button>
+</header>
+
+<main id="stage" class="page"><canvas id="cv"></canvas></main>
+<div id="zl" class="zone" aria-label="Previous page"></div>
+<div id="zc"></div>
+<div id="zr" class="zone" aria-label="Next page"></div>
+<div id="loading">Loading…</div>
+
+<section id="welcome" class="on">
+  <div class="box">
+    <h1>Manga Reader</h1>
+    <p>Reads your PDF volumes straight from your own Google Drive. This page talks only to Google. No AI service receives or processes your files, and the files are not saved on this device. Only your last page is remembered.</p>
+
+    <div id="vSetup" hidden>
+      <p>First-time setup: paste the Google Client ID (see the setup guide).</p>
+      <div class="row"><input id="cid" type="text" placeholder="123456-abc.apps.googleusercontent.com" autocomplete="off"><button id="cidSave" class="main">Save</button></div>
+    </div>
+
+    <div id="vConnect" hidden>
+      <div class="row"><button id="connect" class="main">Connect Google Drive</button></div>
+      <p>Google will ask for read-only access. If it warns that the app is unverified, choose Advanced, then continue.</p>
+    </div>
+
+    <div id="vFolder" hidden>
+      <p>Choose the folder that holds Vol 1.pdf, Vol 2.pdf, …</p>
+      <div id="crumb"></div>
+      <div id="flist"></div>
+      <div class="row"><button id="useFolder" class="main">Use this folder</button><button id="upFolder">Up one level</button></div>
+      <p>Or paste a folder link:</p>
+      <div class="row"><input id="flink" type="url" placeholder="https://drive.google.com/drive/folders/…"><button id="flinkGo">Use link</button></div>
+    </div>
+
+    <p id="msg"></p>
+    <div class="row"><button id="close" hidden>Back to reading</button><button id="chFolder" hidden>Change folder</button><button id="disc" hidden>Disconnect</button></div>
+    <p style="font-size:.9rem">Keys: ← → page, [ ] volume, F full screen. Tap the left or right side of the page to turn it; tap the middle to show or hide the toolbar.</p>
+  </div>
+</section>
+
+<!-- PDF engine (code only). Pinned version. -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+<script>
+/* ===== CONFIG (edit these two lines once) ===== */
+let CLIENT_ID = '31210918628-i1lv7863lkmgv1cmlbt2prfbd75s6sds.apps.googleusercontent.com';   // e.g. '1234567890-abcdef.apps.googleusercontent.com'
+const FOLDER_ID = '1z4gTxbn2whT8P1iP4GpRMA2xQFKI-Po2'; // optional: Drive folder ID, so no device ever needs to pick a folder
+
+const SCOPE = 'https://www.googleapis.com/auth/drive.readonly';
+const API = 'https://www.googleapis.com/drive/v3/';
+const $ = id => document.getElementById(id);
+pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+
+const store = {
+  get: (k, d) => { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch { return d; } },
+  set: (k, v) => { try { localStorage.setItem(k, v); } catch {} },
+  del: k => { try { localStorage.removeItem(k); } catch {} }
+};
+let vols = [], vi = -1, doc = null, page = 1, total = 0, openToken = 0, renderTask = null, renderSeq = 0, hideTimer = null;
+let rtl = store.get('rtl', '1') === '1', fit = store.get('fit', 'page');
+let tokenClient = null, token = null, tokenExp = 0;
+let stack = [{ id: 'root', name: 'My Drive' }];
+
+/* ---------- views ---------- */
+function view(name) {
+  $('welcome').classList.add('on');
+  ['Setup', 'Connect', 'Folder'].forEach(n => $('v' + n).hidden = (n.toLowerCase() !== name));
+  $('close').hidden = !vols.length;
+  $('chFolder').hidden = !(token && name !== 'folder');
+  $('disc').hidden = !token;
+  showBarNow(false);
+}
+const say = t => $('msg').textContent = t || '';
+const closeWelcome = () => $('welcome').classList.remove('on');
+
+/* ---------- Google sign-in (talks to Google only) ---------- */
+function initAuth() {
+  tokenClient = google.accounts.oauth2.initTokenClient({ client_id: CLIENT_ID, scope: SCOPE, callback: () => {} });
+}
+function getToken(prompt) {
+  return new Promise((res, rej) => {
+    tokenClient.callback = r => {
+      if (r.error) return rej(new Error(r.error));
+      token = r.access_token; tokenExp = Date.now() + (r.expires_in - 90) * 1000;
+      store.set('authed', '1'); res(token);
+    };
+    tokenClient.error_callback = e => rej(new Error((e && e.type) || 'auth_error'));
+    tokenClient.requestAccessToken({ prompt });
+  });
+}
+async function ensureToken() {
+  if (token && Date.now() < tokenExp) return token;
+  try { return await getToken(''); }
+  catch (e) { view('connect'); say('Session expired. Tap Connect Google Drive to continue.'); throw e; }
+}
+async function api(path) {
+  await ensureToken();
+  const r = await fetch(API + path, { headers: { Authorization: 'Bearer ' + token } });
+  if (!r.ok) throw new Error('Drive error ' + r.status);
+  return r.json();
+}
+async function listAll(q, fields) {
+  let out = [], pt = '';
+  do {
+    const p = new URLSearchParams({ q, fields: `nextPageToken,files(${fields})`, pageSize: '1000', supportsAllDrives: 'true', includeItemsFromAllDrives: 'true', orderBy: 'name_natural' });
+    if (pt) p.set('pageToken', pt);
+    const j = await api('files?' + p);
+    out = out.concat(j.files || []); pt = j.nextPageToken || '';
+  } while (pt);
+  return out;
+}
+
+/* ---------- folder choice ---------- */
+async function showFolders() {
+  view('folder'); say('Loading folders…');
+  const cur = stack[stack.length - 1];
+  $('crumb').textContent = stack.map(s => s.name).join(' › ');
+  $('upFolder').disabled = stack.length < 2;
+  try {
+    const f = await listAll(`'${cur.id}' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false`, 'id,name');
+    const box = $('flist'); box.textContent = '';
+    f.forEach(x => { const b = document.createElement('button'); b.textContent = '📁 ' + x.name; b.onclick = () => { stack.push(x); showFolders(); }; box.appendChild(b); });
+    say(f.length ? '' : 'No subfolders here.');
+  } catch (e) { say('Could not list folders. ' + e.message); }
+}
+async function loadLibrary(folderId) {
+  say('Reading folder…');
+  try {
+    const files = await listAll(`'${folderId}' in parents and mimeType='application/pdf' and trashed=false`, 'id,name');
+    if (!files.length) { say('No PDF files in that folder. Choose another one.'); view('folder'); return; }
+    vols = files.map(f => ({ id: f.id, name: f.name.replace(/\.pdf$/i, '') }));
+    const n = s => { const m = s.match(/\d+(\.\d+)?/); return m ? parseFloat(m[0]) : Infinity; };
+    vols.sort((a, b) => n(a.name) - n(b.name) || a.name.localeCompare(b.name, undefined, { numeric: true }));
+    store.set('folder', folderId);
+    const s = $('volSel'); s.textContent = '';
+    vols.forEach((v, i) => { const o = document.createElement('option'); o.value = i; o.textContent = v.name; s.appendChild(o); });
+    say(''); closeWelcome();
+    const idx = vols.findIndex(v => v.id === store.get('last', ''));
+    openVol(idx >= 0 ? idx : 0);
+    showBar();
+  } catch (e) { say('Could not read that folder. ' + e.message); view('folder'); }
+}
+async function afterAuth() {
+  const f = FOLDER_ID || store.get('folder', '');
+  if (f) loadLibrary(f); else showFolders();
+}
+
+/* ---------- reader ---------- */
+async function openVol(i, startPage) {
+  if (i < 0 || i >= vols.length) return false;
+  const t = ++openToken;
+  $('loading').style.display = 'block';
+  try { doc && doc.destroy(); } catch {}
+  doc = null; vi = i;
+  $('volSel').value = i; store.set('last', vols[i].id);
+  $('prevVol').disabled = i <= 0; $('nextVol').disabled = i >= vols.length - 1;
+  try {
+    await ensureToken();
+    const d = await pdfjsLib.getDocument({
+      url: `${API}files/${vols[i].id}?alt=media&supportsAllDrives=true`,
+      httpHeaders: { Authorization: 'Bearer ' + token },
+      disableAutoFetch: true, disableStream: false, rangeChunkSize: 262144
+    }).promise;
+    if (t !== openToken) { d.destroy(); return false; }
+    doc = d; total = d.numPages;
+    const saved = parseInt(store.get('pos:' + vols[i].id, '1'), 10) || 1;
+    page = startPage === 'last' ? total : Math.min(Math.max(startPage || saved, 1), total);
+    $('slider').max = total;
+    await render();
+    return true;
+  } catch (e) {
+    if (t === openToken) { say('Could not open ' + vols[i].name + '. ' + (e.message || '')); $('welcome').classList.add('on'); $('close').hidden = false; }
+    return false;
+  } finally { if (t === openToken) $('loading').style.display = 'none'; }
+}
+
+async function render() {
+  if (!doc) return;
+  const seq = ++renderSeq;
+  try { renderTask && renderTask.cancel(); } catch {}
+  let p;
+  try { p = await doc.getPage(page); } catch { return; }
+  if (seq !== renderSeq) return;
+  const stage = $('stage'), cv = $('cv');
+  const v1 = p.getViewport({ scale: 1 }), W = stage.clientWidth, H = stage.clientHeight;
+  const scale = fit === 'width' ? W / v1.width : Math.min(W / v1.width, H / v1.height);
+  const dpr = Math.min(window.devicePixelRatio || 1, 3);
+  const vp = p.getViewport({ scale: scale * dpr });
+  cv.width = Math.floor(vp.width); cv.height = Math.floor(vp.height);
+  cv.style.width = Math.floor(vp.width / dpr) + 'px'; cv.style.height = Math.floor(vp.height / dpr) + 'px';
+  stage.className = fit === 'width' ? 'width' : 'page'; stage.scrollTop = 0;
+  renderTask = p.render({ canvasContext: cv.getContext('2d'), viewport: vp });
+  try { await renderTask.promise; } catch (e) { if (e && e.name !== 'RenderingCancelledException') console.error(e); }
+  if (seq !== renderSeq) return;
+  $('pg').textContent = `${page} / ${total}`; $('slider').value = page;
+  store.set('pos:' + vols[vi].id, page);
+}
+
+// The Drive access token lasts about an hour; reopen the volume with a fresh one when needed.
+async function live() { return (token && Date.now() < tokenExp) ? true : await openVol(vi, page); }
+async function go(d) {
+  if (!doc || !(await live())) return;
+  const n = page + d;
+  if (n > total) { if (vi < vols.length - 1) openVol(vi + 1, 1); return; }
+  if (n < 1) { if (vi > 0) openVol(vi - 1, 'last'); return; }
+  page = n; render();
+}
+async function jump(p) { if (!doc || !(await live())) return; page = Math.min(Math.max(p, 1), total); render(); }
+
+/* ---------- toolbar ---------- */
+function showBarNow(auto) { $('bar').classList.remove('hide'); clearTimeout(hideTimer); if (auto) hideTimer = setTimeout(() => { if (!$('bar').matches(':hover,:focus-within')) $('bar').classList.add('hide'); }, 3000); }
+function showBar() { showBarNow(true); }
+function toggleBar() { $('bar').classList.contains('hide') ? showBar() : $('bar').classList.add('hide'); }
+
+/* ---------- events ---------- */
+$('prevVol').onclick = () => openVol(vi - 1);
+$('nextVol').onclick = () => openVol(vi + 1);
+$('volSel').onchange = e => { openVol(+e.target.value); e.target.blur(); };
+$('slider').oninput = e => jump(+e.target.value);
+$('zl').onclick = () => go(rtl ? 1 : -1);
+$('zr').onclick = () => go(rtl ? -1 : 1);
+$('zc').onclick = toggleBar;
+$('rtl').onclick = () => { rtl = !rtl; store.set('rtl', rtl ? '1' : '0'); $('rtl').textContent = rtl ? 'Right to left' : 'Left to right'; };
+$('fit').onclick = () => { fit = fit === 'page' ? 'width' : 'page'; store.set('fit', fit); $('fit').textContent = fit === 'page' ? 'Fit page' : 'Fit width'; render(); };
+$('fs').onclick = () => {
+  const d = document, el = d.documentElement;
+  if (d.fullscreenElement || d.webkitFullscreenElement) (d.exitFullscreen || d.webkitExitFullscreen).call(d);
+  else if (el.requestFullscreen || el.webkitRequestFullscreen) (el.requestFullscreen || el.webkitRequestFullscreen).call(el);
+  else say('Full screen is not available in this browser. On iPhone, use Share › Add to Home Screen, then open from there.');
+};
+$('lib').onclick = () => { stack = [{ id: 'root', name: 'My Drive' }]; token ? showFolders() : view('connect'); };
+$('close').onclick = closeWelcome;
+$('chFolder').onclick = () => { stack = [{ id: 'root', name: 'My Drive' }]; showFolders(); };
+$('disc').onclick = () => { try { google.accounts.oauth2.revoke(token); } catch {} token = null; tokenExp = 0; store.del('authed'); store.del('folder'); vols = []; doc = null; view('connect'); say('Disconnected.'); };
+$('connect').onclick = async () => { say(''); try { await getToken(''); afterAuth(); } catch (e) { say('Sign-in did not complete. ' + e.message); } };
+$('cidSave').onclick = () => { const v = $('cid').value.trim(); if (!v) return; store.set('cid', v); CLIENT_ID = v; initAuth(); view('connect'); say(''); };
+$('upFolder').onclick = () => { if (stack.length > 1) { stack.pop(); showFolders(); } };
+$('useFolder').onclick = () => loadLibrary(stack[stack.length - 1].id);
+$('flinkGo').onclick = () => {
+  const v = $('flink').value.trim();
+  const m = v.match(/folders\/([\w-]+)/) || v.match(/[?&]id=([\w-]+)/) || v.match(/^([\w-]{15,})$/);
+  if (!m) { say('That does not look like a Drive folder link.'); return; }
+  loadLibrary(m[1]);
+};
+['fullscreenchange', 'webkitfullscreenchange'].forEach(ev => document.addEventListener(ev, () => {
+  const on = document.fullscreenElement || document.webkitFullscreenElement;
+  $('fs').textContent = on ? 'Exit full screen' : 'Full screen';
+  on ? $('bar').classList.add('hide') : showBar();
+  setTimeout(render, 150);
+}));
+document.addEventListener('mousemove', e => { if (e.clientY < 90 && !$('welcome').classList.contains('on')) showBar(); });
+document.addEventListener('keydown', e => {
+  if ($('welcome').classList.contains('on') || e.target.tagName === 'SELECT' || (e.target.tagName === 'INPUT' && e.target.type !== 'range')) return;
+  const k = e.key;
+  if (k === 'ArrowRight') go(rtl ? -1 : 1);
+  else if (k === 'ArrowLeft') go(rtl ? 1 : -1);
+  else if (k === 'PageDown' || k === ' ') { e.preventDefault(); go(1); }
+  else if (k === 'PageUp') go(-1);
+  else if (k === 'Home') jump(1);
+  else if (k === 'End') jump(total);
+  else if (k === '[') openVol(vi - 1);
+  else if (k === ']') openVol(vi + 1);
+  else if (k === 'f' || k === 'F') $('fs').click();
+});
+let rz; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(render, 150); });
+
+/* ---------- start (runs when Google's sign-in script has loaded) ---------- */
+$('rtl').textContent = rtl ? 'Right to left' : 'Left to right';
+$('fit').textContent = fit === 'page' ? 'Fit page' : 'Fit width';
+window.gisReady = function () {
+  CLIENT_ID = CLIENT_ID || store.get('cid', '');
+  if (!CLIENT_ID) { view('setup'); return; }
+  initAuth();
+  if (store.get('authed') === '1') getToken('').then(afterAuth).catch(() => { view('connect'); });
+  else view('connect');
+};
+window.gisFail = () => { view('connect'); say('Could not load Google sign-in. Check the internet connection and reload.'); };
+</script>
+<script src="https://accounts.google.com/gsi/client" async defer onload="gisReady()" onerror="gisFail()"></script>
+</body>
+</html>

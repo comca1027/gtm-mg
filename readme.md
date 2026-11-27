@@ -44,15 +44,15 @@ Trong phần `<script>`, cập nhật lại API key và Folder ID tại 2 dòng 
 
 ```js
 const API_KEY = '';
-const FOLDER_ID = '1z4gTxbn2whT8P1iP4GpRMA2xQFKI-Po2';
+const FOLDER_ID = '';
 ```
 
 ### 3.4. Tạo website qua GitHub Pages
 
-1. Tạo repository Public tên `gintama-manga`.
+1. Tạo repository Public tên `gtm-mg`.
 2. Upload `index.html` vào cấp ngoài cùng, chọn commit vào nhánh `main`.
 3. Tạo page: Settings › Pages › Source: Deploy from a branch, Branch: `main`, thư mục `/ (root)` › Save.
-4. Sau 1-2 phút cập nhật dữ liệu html, trang có thể truy cập qua link https://comca1027.github.io/gintama-manga/.
+4. Sau 1-2 phút cập nhật dữ liệu html, trang có thể truy cập qua link https://comca1027.github.io/gtm-mg/.
 
 ## 4. AI disclaimer
 
@@ -92,25 +92,4 @@ Một số thay đổi nhỏ (sửa trực tiếp trên file `index.html`):
 
 ## 5. Trường hợp cần hạn chế truy cập website/ project
 
-### 5.1. Ngừng truy cập hoàn toàn
-
-Để ngắt kết nối đến Google Drive, thực hiện 1 trong 2 phương án sau:
-
-- Google Drive: Đổi quyền truy cập folder sang Restricted.
-- Google Cloud Console: Credentials › bấm vào API key › Delete. Trang sẽ không đọc được nữa.
-
-Trong trường hợp cần xoá cả project, thực hiện cả 2 bước sau:
-
-- Xoá trang web trên Github:
-  - Tắt trang nhưng giữ code: Settings › Pages › Unpublish site.
-  - Xóa repository: Settings › kéo xuống Danger Zone › Delete this repository › nhập tên repository. Địa chỉ đọc ngừng hoạt động.
-- Xoá project trên Google Cloud Console: Truy cập console.cloud.google.com › chọn project ở thanh trên cùng › IAM & Admin › Settings › Shut down › nhập mã project để xác nhận. Google giữ khoảng 30 ngày và có thể khôi phục ở IAM & Admin › Manage resources › Restore, sau đó xóa vĩnh viễn.
-
-### 5.3. Hạn chế truy cập đến một số user cụ thể
-
-1. Drive: đặt folder về Restricted, rồi Share folder với từng Gmail với quyền Viewer.
-2. Cloud Console › Google Auth Platform › Get started (nếu chưa thiết lập): chọn External, điền tên app và email.
-3. Google Auth Platform › Audience › Test users › Add users: thêm đúng các Gmail đã được chia sẻ. Giới hạn 100 người.
-4. Google Auth Platform › Clients › Create client › Web application. Ở "Authorized JavaScript origins" thêm `https://comca1027.github.io` (không có `/gintama-manga/` ở cuối). Copy Client ID.
-5. Sử dụng file index bản đăng nhập, gắn Client ID vào dòng `let CLIENT_ID = '';`, kiểm tra `FOLDER_ID`, rồi upload lên GitHub thay `index.html`. Bản này không dùng `API_KEY`.
-6. Người đọc mở trang, bấm Connect Google Drive, đăng nhập. Google sẽ cảnh báo "chưa xác minh". Họ chọn Advanced rồi tiếp tục.
+> (Note: Kiểm tra tại repo How to › GTM manga, không có tại bản public.)

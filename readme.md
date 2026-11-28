@@ -1,10 +1,6 @@
 # readme
 
-## 1. Thông tin data
-
-> (Note: Kiểm tra tại repo How to › GTM manga, không có tại bản public.)
-
-## 2. How it works
+## 1. How it works
 
 Có ba phần tách biệt:
 
@@ -18,13 +14,13 @@ Dữ liệu không đi qua máy chủ nào khác, và không được lưu vào 
 
 Trang web truy cập dữ liệu drive sử dụng bộ đọc PDF (pdf.js) từ cdnjs theo thời gian thực, không lưu trữ dữ liệu thực tế. Nếu file hoặc folder bị xoá trên drive, trang web sẽ mất khả năng đọc.
 
-## 3. AI disclaimer
+## 2. AI disclaimer
 
-### 3.1. Phần mục AI được phép thực hiện
+### 2.1. Phần mục AI được phép thực hiện
 
 Claude thiết kế và viết code cho website (file `index.html`), kiểm tra JavaScript của code bằng công cụ trong môi trường của Claude code, và hướng dẫn setup trên Google Cloud.
 
-### 3.2. Phần mục chặn AI tiếp cận
+### 2.2. Phần mục chặn AI tiếp cận
 
 - Claude không được cấp quyền kết nối Google Drive trong quá trình build; không mở, đọc, tải hay xử lý các file PDF.
 - Claude không nắm thông tin data của Project trên Google Cloud (bao gồm API key, Client ID và Client secret); không đăng nhập hay thao tác trên Google Cloud, Google Drive, GitHub.

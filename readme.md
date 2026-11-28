@@ -8,7 +8,7 @@ Có ba phần tách biệt:
 2. Google Drive chứa các file PDF (manga).
 3. API key (Google Cloud Console) cho phép GitHub Pages đọc folder Drive.
 
-Khi mở trang, trình duyệt tải code từ GitHub để tái tạo trang web, sau đó hỏi thẳng Google Drive danh sách PDF và tải từng trang khi cuộn tới.
+Khi mở trang, trình duyệt tải code từ GitHub để tái tạo trang web, sau đó gọi đến Google Drive danh sách PDF và tải từng tập.
 
 Dữ liệu không đi qua máy chủ nào khác, và không được lưu vào thiết bị hiện tại đang sử dụng. Thiết bị hiện tại chỉ nhớ tập và trang đọc gần nhất bằng cache.
 

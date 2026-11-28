@@ -10,7 +10,7 @@ Có ba phần tách biệt:
 
 Khi mở trang, trình duyệt tải code từ GitHub để tái tạo trang web, sau đó hỏi thẳng Google Drive danh sách PDF và tải từng trang khi cuộn tới.
 
-Dữ liệu không đi qua máy chủ nào khác, và không được lưu vào thiết bị hiện tại đang sử dụng. Thiết bị hiện tại chỉ nhớ tập và trang đọc gần nhất (mặc định của web cache).
+Dữ liệu không đi qua máy chủ nào khác, và không được lưu vào thiết bị hiện tại đang sử dụng. Thiết bị hiện tại chỉ nhớ tập và trang đọc gần nhất bằng cache.
 
 Trang web truy cập dữ liệu drive sử dụng bộ đọc PDF (pdf.js) từ cdnjs theo thời gian thực, không lưu trữ dữ liệu thực tế. Nếu file hoặc folder bị xoá trên drive, trang web sẽ mất khả năng đọc.
 
